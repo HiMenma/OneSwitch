@@ -8,6 +8,10 @@ The UI follows a Liquid Glass philosophy: **the entire panel is a single slab of
 
 > Independent implementation: the icons, panel, interactions, and copy are original work. No Fireball Studio trademarks, assets, or code are included, and this project is not affiliated with Fireball Studio.
 
+<p align="center">
+  <img src="docs/images/panel-en.webp" width="60%" alt="OneSwitch panel in English">
+</p>
+
 ---
 
 ## Features

@@ -8,6 +8,10 @@
 
 > 独立实现：图标、面板、交互与文案均为原创，不包含 Fireball Studio 的商标、素材或代码，与 Fireball Studio 无关。
 
+<p align="center">
+  <img src="docs/images/panel-zh.webp" width="60%" alt="OneSwitch 简体中文面板">
+</p>
+
 ---
 
 ## 功能
