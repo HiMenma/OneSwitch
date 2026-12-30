@@ -10,7 +10,7 @@ struct AboutSettingsView: View {
     private var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-        return "版本 \(short)（\(build)）"
+        return L10n.f("about.version", short, build)
     }
 
     var body: some View {
@@ -25,47 +25,47 @@ struct AboutSettingsView: View {
                         .font(.system(size: 26, weight: .bold))
                         .tracking(-0.4)
                         .foregroundStyle(theme.textPrimary)
-                    Text("菜单栏开关集 · \(version)")
+                    Text(L10n.f("about.subtitle", version))
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(theme.textSecondary)
                 }
             }
 
-            Text("一个用 SwiftUI 与 AppKit 从零实现的 macOS 菜单栏开关集。图标、玻璃面板、交互与文案均为原创，不包含 Fireball Studio 的商标、素材或代码。")
+            Text(L10n.t("about.description"))
                 .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(theme.textSecondary)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
 
-            SettingsSection(title: "设计") {
-                Text("界面是一块玻璃板，信息压在玻璃下，可交互控件浮在玻璃上。同一层级的信息压扁在一个平面里，用留白而不是卡片、描边和分割线组织层级；面板采用连续圆角超椭圆（squircle）与同心圆角，玻璃外只有悬浮控件使用 .glassEffect(.clear.interactive())。")
+            SettingsSection(title: L10n.t("about.section.design")) {
+                Text(L10n.t("about.design.text"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(theme.textSecondary)
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            SettingsSection(title: "实现说明") {
+            SettingsSection(title: L10n.t("about.section.implementation")) {
                 VStack(alignment: .leading, spacing: 9) {
-                    InfoLine(text: "公共系统接口：IOPMAssertion、IOBluetooth、CoreAudio、CoreGraphics、CGEventTap、SMAppService、Finder / Dock / WindowManager 偏好设置与 System Events 脚本。")
-                    InfoLine(text: "私有或受限接口：夜览与原彩使用 CoreBrightness 动态调用；锁屏使用 login.framework 的 SACLockScreenImmediate；专注模式依赖快捷指令；低电量模式需要管理员密码。不可用时会禁用开关并说明原因。")
-                    InfoLine(text: "外观降级：macOS 26 及以上使用系统 Liquid Glass；macOS 15–25 使用 NSVisualEffectView 与超薄材质，保持相同的布局、圆角与色调。")
+                    InfoLine(text: L10n.t("about.impl.1"))
+                    InfoLine(text: L10n.t("about.impl.2"))
+                    InfoLine(text: L10n.t("about.impl.3"))
                 }
             }
 
             HStack(spacing: 10) {
-                FlatGlassButton(title: "退出 OneSwitch", systemImage: "power", prominent: true) {
+                FlatGlassButton(title: L10n.t("about.quit"), systemImage: "power", prominent: true) {
                     NSApp.terminate(nil)
                 }
-                FlatGlassButton(title: "重置所有设置", systemImage: "arrow.counterclockwise") {
+                FlatGlassButton(title: L10n.t("about.resetAll"), systemImage: "arrow.counterclockwise") {
                     withAnimation(.easeOut(duration: 0.2)) {
                         model.resetAllSettings()
                     }
-                    manager.showToast("已恢复默认设置", style: .success)
+                    manager.showToast(L10n.t("about.resetToast"), style: .success)
                 }
             }
 
-            Text("Copyright © 2026 OneSwitch contributors · 独立实现，与 Fireball Studio 无关。")
+            Text(L10n.t("about.copyright"))
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(theme.textTertiary)
         }

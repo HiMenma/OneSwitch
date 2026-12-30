@@ -12,28 +12,63 @@ struct GeneralSettingsView: View {
 
     private var bluetoothDeviceOptions: [(address: String, label: String)] {
         var options = manager.pairedAudioDevices.map { device in
-            (address: device.address, label: device.isConnected ? "\(device.name) · 已连接" : device.name)
+            (address: device.address, label: device.isConnected ? L10n.f("general.audio.connectedSuffix", device.name) : device.name)
         }
         let selected = model.airpodsAddress
         if !selected.isEmpty && !options.contains(where: { $0.address == selected }) {
-            options.append((address: selected, label: "已保存的设备"))
+            options.append((address: selected, label: L10n.t("general.audio.savedDevice")))
         }
         return options
     }
 
+    private var languageBinding: Binding<AppLanguage> {
+        Binding(
+            get: { model.language },
+            set: { model.setLanguage($0) }
+        )
+    }
+
+    private var pairedDevicesDetail: String {
+        let count = manager.pairedAudioDevices.count
+        if count == 0 {
+            return L10n.t("general.audio.devicesEmpty")
+        }
+        if count == 1 {
+            return L10n.t("general.audio.devicesFound.one")
+        }
+        return L10n.f("general.audio.devicesFound.other", count)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 30) {
-            SettingsSection(title: "启动") {
+            SettingsSection(title: L10n.t("general.section.language")) {
+                SettingsRow(
+                    title: L10n.t("general.language.title"),
+                    detail: L10n.t("general.language.detail")
+                ) {
+                    Picker("", selection: languageBinding) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Text(language.title).tag(language)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 218)
+                    .tint(theme.textPrimary)
+                }
+            }
+
+            SettingsSection(title: L10n.t("general.section.launch")) {
                 VStack(alignment: .leading, spacing: 12) {
                     ToggleSettingRow(
-                        title: "登录时自动打开",
+                        title: L10n.t("general.launch.title"),
                         detail: launch.statusText,
                         isOn: launch.isEnabled,
                         theme: theme,
                         action: { launch.setEnabled(!launch.isEnabled) }
                     )
                     if launch.requiresApproval {
-                        FlatGlassButton(title: "打开登录项设置", systemImage: "gearshape.fill") {
+                        FlatGlassButton(title: L10n.t("general.launch.openSettings"), systemImage: "gearshape.fill") {
                             launch.openSystemSettings()
                         }
                     }
@@ -43,7 +78,7 @@ struct GeneralSettingsView: View {
                             .foregroundStyle(theme.danger)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text("开机自启使用 SMAppService 注册当前 App。把 OneSwitch 放进「应用程序」文件夹后再开启，成功率最高。")
+                    Text(L10n.t("general.launch.caption"))
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -51,16 +86,16 @@ struct GeneralSettingsView: View {
             }
 
             SettingsSection(
-                title: "耳机设备",
-                caption: "自动模式会优先选择已连接的 AirPods，其次是已配对的 AirPods 或耳机。指定设备后，「连接 AirPods」只操作这一台。"
+                title: L10n.t("general.section.audio"),
+                caption: L10n.t("general.audio.caption")
             ) {
                 VStack(alignment: .leading, spacing: 12) {
                     SettingsRow(
-                        title: "默认连接设备",
-                        detail: manager.pairedAudioDevices.isEmpty ? "尚未读取设备列表，点右侧刷新。首次刷新会请求蓝牙权限。" : "已发现 \(manager.pairedAudioDevices.count) 个已配对的音频设备。"
+                        title: L10n.t("general.audio.title"),
+                        detail: pairedDevicesDetail
                     ) {
                         Picker("", selection: $model.airpodsAddress) {
-                            Text("自动选择（优先 AirPods）").tag("")
+                            Text(L10n.t("general.audio.auto")).tag("")
                             ForEach(bluetoothDeviceOptions, id: \.address) { option in
                                 Text(option.label).tag(option.address)
                             }
@@ -72,11 +107,11 @@ struct GeneralSettingsView: View {
                     }
 
                     HStack(spacing: 10) {
-                        FlatGlassButton(title: "刷新设备", systemImage: "arrow.clockwise") {
+                        FlatGlassButton(title: L10n.t("general.audio.refresh"), systemImage: "arrow.clockwise") {
                             manager.reloadPairedDevices()
                         }
                         if !manager.pairedAudioDevices.isEmpty {
-                            Text("连接后会尝试把系统音频输出切到该设备")
+                            Text(L10n.t("general.audio.note"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(theme.textSecondary)
                         }
@@ -85,13 +120,13 @@ struct GeneralSettingsView: View {
             }
 
             SettingsSection(
-                title: "专注模式",
-                caption: "macOS 没有公开的专注模式写入接口。这里通过「快捷指令」App 运行一个切换专注模式的快捷指令，并在授权后读取专注状态。"
+                title: L10n.t("general.section.focus"),
+                caption: L10n.t("general.focus.caption")
             ) {
                 VStack(alignment: .leading, spacing: 10) {
                     SettingsRow(
-                        title: "快捷指令名称",
-                        detail: "在「快捷指令」中新建同名快捷指令，添加「设定专注模式」动作，并设为「切换」。留空时使用 OneSwitch Focus。"
+                        title: L10n.t("general.focus.title"),
+                        detail: L10n.t("general.focus.detail")
                     ) {
                         TextField("OneSwitch Focus", text: $model.focusShortcutName)
                             .textFieldStyle(.plain)
@@ -111,8 +146,8 @@ struct GeneralSettingsView: View {
             }
 
             SettingsSection(
-                title: "系统权限",
-                caption: "权限只在对应开关首次使用时请求。若曾拒绝，可在这里打开对应的系统设置页面；部分权限修改后需要重新打开 OneSwitch。"
+                title: L10n.t("general.section.permissions"),
+                caption: L10n.t("general.permissions.caption")
             ) {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(spacing: 10) {
@@ -120,7 +155,7 @@ struct GeneralSettingsView: View {
                             PermissionRow(item: item, theme: theme)
                         }
                     }
-                    FlatGlassButton(title: "重新检查", systemImage: "arrow.clockwise") {
+                    FlatGlassButton(title: L10n.t("general.permissions.recheck"), systemImage: "arrow.clockwise") {
                         permissions.refresh()
                     }
                 }
@@ -132,6 +167,10 @@ struct GeneralSettingsView: View {
             if CBManager.authorization == .allowedAlways {
                 manager.reloadPairedDevices()
             }
+        }
+        .onChange(of: model.language) { _, _ in
+            launch.refresh()
+            permissions.refresh()
         }
     }
 }
@@ -172,7 +211,7 @@ private struct ToggleSettingRow: View {
             withAnimation(.easeOut(duration: 0.14)) { hovering = value }
         }
         .accessibilityLabel(title)
-        .accessibilityValue(isOn ? "已开启" : "已关闭")
+        .accessibilityValue(L10n.t(isOn ? "common.on" : "common.off"))
     }
 }
 
@@ -182,9 +221,7 @@ private struct PermissionRow: View {
 
     private var statusColor: Color {
         if item.isGranted { return theme.success }
-        if item.status.contains("拒绝") || item.status.contains("未允许") || item.status.contains("受限制") {
-            return theme.danger
-        }
+        if item.statusKind == .denied { return theme.danger }
         return theme.accent
     }
 
@@ -209,7 +246,7 @@ private struct PermissionRow: View {
                     .foregroundStyle(theme.textSecondary)
             }
             Spacer(minLength: 12)
-            FlatGlassButton(title: "打开设置", systemImage: "arrow.up.right") {
+            FlatGlassButton(title: L10n.t("common.openSettings"), systemImage: "arrow.up.right") {
                 NSWorkspace.shared.open(item.url)
             }
         }

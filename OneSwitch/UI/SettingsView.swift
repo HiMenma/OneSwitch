@@ -39,11 +39,11 @@ struct SettingsView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            GlassIconButton(systemName: "chevron.left", label: "返回开关面板", size: 36, iconSize: 13) {
+            GlassIconButton(systemName: "chevron.left", label: L10n.t("settings.backToPanel"), size: 36, iconSize: 13) {
                 model.backToPanel()
             }
 
-            Text("设置")
+            Text(L10n.t("settings.title"))
                 .font(.system(size: 21, weight: .bold))
                 .tracking(-0.2)
                 .foregroundStyle(theme.textPrimary)
@@ -100,7 +100,7 @@ private struct SettingsTabButton: View {
         .onHover { value in
             withAnimation(.easeOut(duration: 0.14)) { hovering = value }
         }
-        .accessibilityLabel("设置标签：\(tab.title)")
+        .accessibilityLabel(L10n.f("settings.tab.accessibilityLabel", tab.title))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -306,7 +306,7 @@ struct GlassSlider: View {
         }
         .frame(height: 32)
         .accessibilityElement()
-        .accessibilityLabel("色调浓度")
+        .accessibilityLabel(L10n.t("appearance.tint.title"))
         .accessibilityValue("\(Int((fraction * 100).rounded()))%")
         .accessibilityAdjustableAction { direction in
             let step = (range.upperBound - range.lowerBound) / 20

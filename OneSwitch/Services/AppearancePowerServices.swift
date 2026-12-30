@@ -8,7 +8,10 @@ final class DarkModeService: SwitchService {
     func snapshot() async -> SwitchSnapshot {
         let result = Shell.runSync("/usr/bin/defaults", ["read", "-g", "AppleInterfaceStyle"])
         let dark = result.ok && result.stdout.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare("Dark") == .orderedSame
-        return SwitchSnapshot(phase: dark ? .on : .off, subtitle: dark ? "深色外观" : "浅色外观")
+        return SwitchSnapshot(
+            phase: dark ? .on : .off,
+            subtitle: L10n.t(dark ? "darkMode.subtitle.on" : "darkMode.subtitle.off")
+        )
     }
 
     @discardableResult
@@ -23,14 +26,14 @@ final class DarkModeService: SwitchService {
         let result = await Shell.run("/usr/bin/osascript", ["-e", script], timeout: 15)
         guard result.ok else {
             throw SwitchError(
-                AppleScriptErrorMapper.message(for: result, fallback: "无法切换外观"),
+                AppleScriptErrorMapper.message(for: result, fallback: L10n.t("darkMode.error.fallback")),
                 permissionURL: PermissionLinks.automation
             )
         }
         try? await Task.sleep(nanoseconds: 180_000_000)
         let snap = await snapshot()
         if snap.isOn != on {
-            throw SwitchError("系统外观没有改变，请检查「系统设置 › 外观」或稍后重试。")
+            throw SwitchError(L10n.t("darkMode.error.unchanged"))
         }
         return snap
     }
@@ -44,14 +47,17 @@ final class KeepAwakeService: SwitchService {
     private var active = false
 
     func snapshot() async -> SwitchSnapshot {
-        SwitchSnapshot(phase: active ? .on : .off, subtitle: active ? "屏幕与系统保持唤醒" : "按系统设置自动休眠")
+        SwitchSnapshot(
+            phase: active ? .on : .off,
+            subtitle: L10n.t(active ? "keepAwake.subtitle.on" : "keepAwake.subtitle.off")
+        )
     }
 
     @discardableResult
     func set(_ on: Bool) async throws -> SwitchSnapshot {
         if on {
-            guard !active else { return SwitchSnapshot(phase: .on, subtitle: "屏幕与系统保持唤醒") }
-            let reason = "OneSwitch 正在保持唤醒" as CFString
+            guard !active else { return SwitchSnapshot(phase: .on, subtitle: L10n.t("keepAwake.subtitle.on")) }
+            let reason = L10n.t("keepAwake.assertionReason") as CFString
             let types = [
                 kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
                 kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString
@@ -66,14 +72,14 @@ final class KeepAwakeService: SwitchService {
             }
             guard created.count == types.count else {
                 for id in created { IOPMAssertionRelease(id) }
-                throw SwitchError("无法创建电源断言（IOPMAssertion 返回错误），请稍后重试。")
+                throw SwitchError(L10n.t("keepAwake.error.assertion"))
             }
             assertionIDs = created
             active = true
-            return SwitchSnapshot(phase: .on, subtitle: "屏幕与系统保持唤醒")
+            return SwitchSnapshot(phase: .on, subtitle: L10n.t("keepAwake.subtitle.on"))
         } else {
             releaseLocked()
-            return SwitchSnapshot(phase: .off, subtitle: "按系统设置自动休眠")
+            return SwitchSnapshot(phase: .off, subtitle: L10n.t("keepAwake.subtitle.off"))
         }
     }
 
@@ -97,21 +103,21 @@ final class ScreenSaverService: SwitchService {
 
     func snapshot() async -> SwitchSnapshot {
         if !FileManager.default.fileExists(atPath: enginePath) {
-            return .unavailable("未找到系统屏保程序")
+            return .unavailable(L10n.t("screenSaver.unavailable"))
         }
-        return SwitchSnapshot(phase: .off, subtitle: "轻点启动屏保")
+        return SwitchSnapshot(phase: .off, subtitle: L10n.t("screenSaver.subtitle"))
     }
 
     @discardableResult
     func set(_ on: Bool) async throws -> SwitchSnapshot {
         guard FileManager.default.fileExists(atPath: enginePath) else {
-            throw SwitchError("当前系统未找到 ScreenSaverEngine。")
+            throw SwitchError(L10n.t("screenSaver.error.missing"))
         }
         let result = await Shell.run("/usr/bin/open", ["-a", enginePath], timeout: 8)
         guard result.ok else {
-            throw SwitchError("无法启动屏幕保护程序：\(result.combinedOutput)")
+            throw SwitchError(L10n.f("screenSaver.error.launch", result.combinedOutput))
         }
-        return SwitchSnapshot(phase: .off, subtitle: "轻点启动屏保", transientSuccess: true)
+        return SwitchSnapshot(phase: .off, subtitle: L10n.t("screenSaver.subtitle"), transientSuccess: true)
     }
 }
 
@@ -133,14 +139,17 @@ final class LowPowerModeService: SwitchService {
 
     func snapshot() async -> SwitchSnapshot {
         let state = readState()
-        guard state.supported else { return .unavailable("此 Mac 不支持低电量模式") }
-        return SwitchSnapshot(phase: state.on ? .on : .off, subtitle: state.on ? "低电量模式已开启" : "低电量模式已关闭")
+        guard state.supported else { return .unavailable(L10n.t("lowPowerMode.unavailable")) }
+        return SwitchSnapshot(
+            phase: state.on ? .on : .off,
+            subtitle: L10n.t(state.on ? "lowPowerMode.subtitle.on" : "lowPowerMode.subtitle.off")
+        )
     }
 
     @discardableResult
     func set(_ on: Bool) async throws -> SwitchSnapshot {
         guard readState().supported else {
-            throw SwitchError("此 Mac 不支持低电量模式。")
+            throw SwitchError(L10n.t("lowPowerMode.error.unsupported"))
         }
         let value = on ? 1 : 0
         let script = "do shell script \"/usr/bin/pmset -a lowpowermode \(value)\" with administrator privileges"
@@ -148,18 +157,20 @@ final class LowPowerModeService: SwitchService {
         guard result.ok else {
             let text = result.combinedOutput
             let lower = text.lowercased()
+            // Match the raw system output; these literals are not display text.
             if lower.contains("-128") || lower.contains("cancel") || lower.contains("取消") {
-                throw SwitchError("已取消。切换低电量模式需要输入管理员密码。")
+                throw SwitchError(L10n.t("lowPowerMode.error.cancelled"))
             }
             if lower.contains("not supported") || lower.contains("不支持") || lower.contains("unsupported") {
-                throw SwitchError("当前 Mac 或电源状态不支持低电量模式。")
+                throw SwitchError(L10n.t("lowPowerMode.error.notSupported"))
             }
-            throw SwitchError("切换低电量模式失败：\(text.isEmpty ? "pmset 返回错误" : text)")
+            let detail = text.isEmpty ? L10n.t("lowPowerMode.error.pmsetFallback") : text
+            throw SwitchError(L10n.f("lowPowerMode.error.failed", detail))
         }
         try? await Task.sleep(nanoseconds: 500_000_000)
         let snap = await snapshot()
         if snap.isOn != on {
-            throw SwitchError("低电量模式状态没有改变，可能被电源策略限制。")
+            throw SwitchError(L10n.t("lowPowerMode.error.unchanged"))
         }
         return snap
     }
@@ -171,7 +182,7 @@ final class LockScreenService: SwitchService {
     private let loginFrameworkPath = "/System/Library/PrivateFrameworks/login.framework/login"
 
     func snapshot() async -> SwitchSnapshot {
-        SwitchSnapshot(phase: .off, subtitle: "轻点锁定屏幕")
+        SwitchSnapshot(phase: .off, subtitle: L10n.t("lockScreen.subtitle"))
     }
 
     @discardableResult
@@ -182,7 +193,7 @@ final class LockScreenService: SwitchService {
                 let lock = unsafeBitCast(symbol, to: LockFunction.self)
                 let result = lock()
                 if result == 0 {
-                    return SwitchSnapshot(phase: .off, subtitle: "轻点锁定屏幕", transientSuccess: true)
+                    return SwitchSnapshot(phase: .off, subtitle: L10n.t("lockScreen.subtitle"), transientSuccess: true)
                 }
             }
         }
@@ -192,11 +203,11 @@ final class LockScreenService: SwitchService {
         let result = await Shell.run("/usr/bin/osascript", ["-e", script], timeout: 12)
         guard result.ok else {
             throw SwitchError(
-                AppleScriptErrorMapper.message(for: result, fallback: "无法锁定屏幕", permissionLink: PermissionLinks.accessibility),
+                AppleScriptErrorMapper.message(for: result, fallback: L10n.t("lockScreen.error.fallback"), permissionLink: PermissionLinks.accessibility),
                 permissionURL: PermissionLinks.accessibility
             )
         }
-        return SwitchSnapshot(phase: .off, subtitle: "轻点锁定屏幕", transientSuccess: true)
+        return SwitchSnapshot(phase: .off, subtitle: L10n.t("lockScreen.subtitle"), transientSuccess: true)
     }
 }
 
@@ -224,7 +235,10 @@ final class PresentationService: SwitchService {
     }
 
     func snapshot() async -> SwitchSnapshot {
-        SwitchSnapshot(phase: active ? .on : .off, subtitle: active ? "演示中 · 桌面已隐藏" : "隐藏桌面并保持唤醒")
+        SwitchSnapshot(
+            phase: active ? .on : .off,
+            subtitle: L10n.t(active ? "presentation.subtitle.on" : "presentation.subtitle.off")
+        )
     }
 
     @discardableResult
@@ -253,7 +267,12 @@ final class PresentationService: SwitchService {
             _ = try? await keepAwake.set(awake)
             _ = try? await widgets.set(widgetsHidden)
             _ = try? await desktopIcons.set(iconsHidden)
-            throw SwitchError("启动演示模式失败：\((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)")
+            throw SwitchError(
+                L10n.f(
+                    "presentation.error.activate",
+                    (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                )
+            )
         }
 
         active = true
@@ -278,7 +297,8 @@ final class PresentationService: SwitchService {
         } catch { failures.append(error.localizedDescription) }
 
         if !failures.isEmpty {
-            throw SwitchError("退出演示模式时部分设置未恢复：\(failures.joined(separator: "；"))")
+            let joined = failures.joined(separator: L10n.t("common.semicolonSeparator"))
+            throw SwitchError(L10n.f("presentation.error.restore", joined))
         }
 
         active = false

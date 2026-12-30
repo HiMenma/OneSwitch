@@ -146,16 +146,19 @@ final class MicrophoneService: SwitchService {
 
     func snapshot() async -> SwitchSnapshot {
         guard let device = AudioHardware.defaultInputDevice() else {
-            return .unavailable("没有可用的输入设备")
+            return .unavailable(L10n.t("mic.unavailable.noInput"))
         }
         let muted = isMutedLocked(device)
-        return SwitchSnapshot(phase: muted ? .on : .off, subtitle: muted ? "输入已静音" : "输入未静音")
+        return SwitchSnapshot(
+            phase: muted ? .on : .off,
+            subtitle: L10n.t(muted ? "mic.subtitle.on" : "mic.subtitle.off")
+        )
     }
 
     @discardableResult
     func set(_ on: Bool) async throws -> SwitchSnapshot {
         guard let device = AudioHardware.defaultInputDevice() else {
-            throw SwitchError("没有找到可用的音频输入设备。")
+            throw SwitchError(L10n.t("mic.error.noDevice"))
         }
 
         let canMute = muteSettableLocked(device)
@@ -167,15 +170,15 @@ final class MicrophoneService: SwitchService {
             if canMute {
                 var addr = muteAddress()
                 guard AudioHardware.setUInt32(device, &addr, 1) else {
-                    throw SwitchError("无法静音当前输入设备。")
+                    throw SwitchError(L10n.t("mic.error.muteFailed"))
                 }
             } else if let volumeElement {
                 var addr = volumeAddress(element: volumeElement)
                 guard AudioHardware.setFloat32(device, &addr, 0) else {
-                    throw SwitchError("无法把当前输入设备音量归零。")
+                    throw SwitchError(L10n.t("mic.error.volumeZeroFailed"))
                 }
             } else {
-                throw SwitchError("当前输入设备不支持静音或音量控制。")
+                throw SwitchError(L10n.t("mic.error.unsupported"))
             }
         } else {
             if canMute {
@@ -188,7 +191,7 @@ final class MicrophoneService: SwitchService {
                 if current <= 0.0001 {
                     let restore = (savedVolume ?? 0) > 0.01 ? savedVolume! : 0.5
                     guard AudioHardware.setFloat32(device, &addr, restore) else {
-                        throw SwitchError("无法恢复输入音量。")
+                        throw SwitchError(L10n.t("mic.error.restoreFailed"))
                     }
                 }
             }
@@ -197,13 +200,16 @@ final class MicrophoneService: SwitchService {
 
         let muted = isMutedLocked(device)
         if muted != on {
-            throw SwitchError("输入设备状态没有改变，可能被其他音频应用占用。")
+            throw SwitchError(L10n.t("mic.error.unchanged"))
         }
         return snapshotLocked(device)
     }
 
     private func snapshotLocked(_ device: AudioDeviceID) -> SwitchSnapshot {
         let muted = isMutedLocked(device)
-        return SwitchSnapshot(phase: muted ? .on : .off, subtitle: muted ? "输入已静音" : "输入未静音")
+        return SwitchSnapshot(
+            phase: muted ? .on : .off,
+            subtitle: L10n.t(muted ? "mic.subtitle.on" : "mic.subtitle.off")
+        )
     }
 }

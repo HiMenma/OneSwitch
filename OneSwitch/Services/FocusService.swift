@@ -26,12 +26,18 @@ final class FocusService: SwitchService {
         let center = INFocusStatusCenter.default
         if center.authorizationStatus == .authorized, let focused = center.focusStatus.isFocused {
             cachedFocus = focused
-            return SwitchSnapshot(phase: focused ? .on : .off, subtitle: focused ? "专注模式已开启" : "专注模式已关闭")
+            return SwitchSnapshot(
+                phase: focused ? .on : .off,
+                subtitle: L10n.t(focused ? "focus.subtitle.on" : "focus.subtitle.off")
+            )
         }
         if let cached = cachedFocus {
-            return SwitchSnapshot(phase: cached ? .on : .off, subtitle: cached ? "专注模式已开启" : "专注模式已关闭")
+            return SwitchSnapshot(
+                phase: cached ? .on : .off,
+                subtitle: L10n.t(cached ? "focus.subtitle.on" : "focus.subtitle.off")
+            )
         }
-        return SwitchSnapshot(phase: .off, subtitle: "通过快捷指令切换")
+        return SwitchSnapshot(phase: .off, subtitle: L10n.t("focus.subtitle.idle"))
     }
 
     @discardableResult
@@ -43,13 +49,15 @@ final class FocusService: SwitchService {
         guard result.ok else {
             let text = result.combinedOutput
             let lower = text.lowercased()
+            // Match the raw command output; these literals are not display text.
             if lower.contains("找不到") || lower.contains("could not find") || lower.contains("not found") || lower.contains("no shortcut") {
-                throw SwitchError("未找到快捷指令「\(name)」。请在「快捷指令」App 中新建同名快捷指令，添加「设定专注模式」动作并设为「切换」，然后重试；也可以在「设置 › 通用」中修改名称。")
+                throw SwitchError(L10n.f("focus.error.notFound", name))
             }
             if lower.contains("not authorized") || lower.contains("未获得授权") || lower.contains("automation") {
-                throw SwitchError("无法运行快捷指令「\(name)」：请在「系统设置 › 隐私与安全性 › 自动化」中允许 OneSwitch 控制「快捷指令」。")
+                throw SwitchError(L10n.f("focus.error.notAuthorized", name))
             }
-            throw SwitchError("快捷指令「\(name)」执行失败：\(text.isEmpty ? "未知错误" : text)")
+            let detail = text.isEmpty ? L10n.t("focus.error.unknown") : text
+            throw SwitchError(L10n.f("focus.error.failed", name, detail))
         }
 
         try? await Task.sleep(nanoseconds: 450_000_000)
@@ -57,13 +65,19 @@ final class FocusService: SwitchService {
         let center = INFocusStatusCenter.default
         if auth == .authorized, let focused = center.focusStatus.isFocused {
             cachedFocus = focused
-            return SwitchSnapshot(phase: focused ? .on : .off, subtitle: focused ? "专注模式已开启" : "专注模式已关闭")
+            return SwitchSnapshot(
+                phase: focused ? .on : .off,
+                subtitle: L10n.t(focused ? "focus.subtitle.on" : "focus.subtitle.off")
+            )
         }
 
         // Without Focus Status permission we cannot read the real state, so track the
         // last known result locally and say so in the subtitle.
         let next = !(cachedFocus ?? (on ? false : true))
         cachedFocus = next
-        return SwitchSnapshot(phase: next ? .on : .off, subtitle: next ? "专注模式已开启" : "专注模式已关闭")
+        return SwitchSnapshot(
+            phase: next ? .on : .off,
+            subtitle: L10n.t(next ? "focus.subtitle.on" : "focus.subtitle.off")
+        )
     }
 }

@@ -44,7 +44,7 @@ struct KeyCombo: Codable, Hashable {
     ]
 
     private static let specialKeys: [UInt16: String] = [
-        36: "↩", 48: "⇥", 49: "Space", 51: "⌫", 53: "⎋", 71: "⌧", 76: "⌤", 117: "⌦",
+        36: "↩", 48: "⇥", 51: "⌫", 53: "⎋", 71: "⌧", 76: "⌤", 117: "⌦",
         115: "↖", 116: "⇞", 119: "↘", 121: "⇟",
         123: "←", 124: "→", 125: "↓", 126: "↑",
         122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6",
@@ -53,14 +53,17 @@ struct KeyCombo: Codable, Hashable {
     ]
 
     static func keyLabel(for keyCode: UInt16) -> String {
+        if keyCode == 49 { return L10n.t("keycombo.space") }
         if let special = specialKeys[keyCode] { return special }
         guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
               let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else {
-            return "Key\(keyCode)"
+            return L10n.f("keycombo.unknown", Int(keyCode))
         }
         let data = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue() as Data
         return data.withUnsafeBytes { raw -> String in
-            guard let base = raw.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return "Key\(keyCode)" }
+            guard let base = raw.bindMemory(to: UCKeyboardLayout.self).baseAddress else {
+                return L10n.f("keycombo.unknown", Int(keyCode))
+            }
             var deadKeyState: UInt32 = 0
             var chars = [UniChar](repeating: 0, count: 4)
             var length = 0
@@ -79,7 +82,7 @@ struct KeyCombo: Codable, Hashable {
             if status == noErr, length > 0 {
                 return String(utf16CodeUnits: chars, count: length).uppercased()
             }
-            return "Key\(keyCode)"
+            return L10n.f("keycombo.unknown", Int(keyCode))
         }
     }
 }

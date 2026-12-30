@@ -10,7 +10,7 @@ import Carbon
 @MainActor
 final class LaunchAtLoginController: ObservableObject {
     @Published private(set) var isEnabled = false
-    @Published private(set) var statusText = "未设置开机自启"
+    @Published private(set) var statusText = ""
     @Published private(set) var requiresApproval = false
     @Published var errorMessage: String?
 
@@ -24,15 +24,15 @@ final class LaunchAtLoginController: ObservableObject {
         requiresApproval = status == .requiresApproval
         switch status {
         case .enabled:
-            statusText = "登录时自动打开 OneSwitch"
+            statusText = L10n.t("launch.status.enabled")
         case .notRegistered:
-            statusText = "登录时不会自动打开"
+            statusText = L10n.t("launch.status.notRegistered")
         case .requiresApproval:
-            statusText = "需要在系统设置的登录项中允许"
+            statusText = L10n.t("launch.status.requiresApproval")
         case .notFound:
-            statusText = "系统未找到登录项，请先把 App 移到「应用程序」文件夹"
+            statusText = L10n.t("launch.status.notFound")
         @unknown default:
-            statusText = "未知状态"
+            statusText = L10n.t("launch.status.unknown")
         }
     }
 
@@ -45,7 +45,7 @@ final class LaunchAtLoginController: ObservableObject {
             }
             errorMessage = nil
         } catch {
-            errorMessage = "无法更新开机自启：\(error.localizedDescription)"
+            errorMessage = L10n.f("launch.error.update", error.localizedDescription)
         }
         refresh()
     }
@@ -57,11 +57,19 @@ final class LaunchAtLoginController: ObservableObject {
 
 // MARK: - Permissions
 
+enum PermissionStatusKind {
+    case granted
+    case denied
+    case prompt
+    case unknown
+}
+
 struct PermissionItem: Identifiable {
     let id: String
     let title: String
     let detail: String
     let status: String
+    let statusKind: PermissionStatusKind
     let isGranted: Bool
     let url: URL
 }
@@ -74,22 +82,28 @@ final class PermissionsCenter: ObservableObject {
         let accessibility = AXIsProcessTrusted()
 
         let bluetoothStatus: String
+        let bluetoothKind: PermissionStatusKind
         let bluetoothGranted: Bool
         switch CBManager.authorization {
         case .allowedAlways:
-            bluetoothStatus = "已允许"
+            bluetoothStatus = L10n.t("permissions.status.allowed")
+            bluetoothKind = .granted
             bluetoothGranted = true
         case .denied:
-            bluetoothStatus = "已拒绝"
+            bluetoothStatus = L10n.t("permissions.status.denied")
+            bluetoothKind = .denied
             bluetoothGranted = false
         case .restricted:
-            bluetoothStatus = "受限制"
+            bluetoothStatus = L10n.t("permissions.status.restricted")
+            bluetoothKind = .denied
             bluetoothGranted = false
         case .notDetermined:
-            bluetoothStatus = "首次使用时询问"
+            bluetoothStatus = L10n.t("permissions.status.firstUse")
+            bluetoothKind = .prompt
             bluetoothGranted = false
         @unknown default:
-            bluetoothStatus = "未知"
+            bluetoothStatus = L10n.t("permissions.status.unknown")
+            bluetoothKind = .unknown
             bluetoothGranted = false
         }
 
@@ -98,50 +112,55 @@ final class PermissionsCenter: ObservableObject {
         items = [
             PermissionItem(
                 id: "automation",
-                title: "自动化",
-                detail: "切换深色模式时控制 System Events",
+                title: L10n.t("permissions.automation.title"),
+                detail: L10n.t("permissions.automation.detail"),
                 status: automation.text,
+                statusKind: automation.kind,
                 isGranted: automation.granted,
                 url: PermissionLinks.automation
             ),
             PermissionItem(
                 id: "accessibility",
-                title: "辅助功能",
-                detail: "锁定键盘时拦截按键事件",
-                status: accessibility ? "已允许" : "未允许",
+                title: L10n.t("permissions.accessibility.title"),
+                detail: L10n.t("permissions.accessibility.detail"),
+                status: accessibility ? L10n.t("permissions.status.allowed") : L10n.t("permissions.status.notAllowed"),
+                statusKind: accessibility ? .granted : .denied,
                 isGranted: accessibility,
                 url: PermissionLinks.accessibility
             ),
             PermissionItem(
                 id: "bluetooth",
-                title: "蓝牙",
-                detail: "查找并连接已配对的 AirPods 或耳机",
+                title: L10n.t("permissions.bluetooth.title"),
+                detail: L10n.t("permissions.bluetooth.detail"),
                 status: bluetoothStatus,
+                statusKind: bluetoothKind,
                 isGranted: bluetoothGranted,
                 url: PermissionLinks.bluetooth
             )
         ]
     }
 
-    private static func automationStatus() -> (text: String, granted: Bool) {
+    private static func automationStatus() -> (text: String, kind: PermissionStatusKind, granted: Bool) {
         var target = AEAddressDesc()
         let bundleID = "com.apple.systemevents"
         let created = bundleID.withCString { pointer -> OSErr in
             AECreateDesc(typeApplicationBundleID, pointer, strlen(pointer), &target)
         }
-        guard created == noErr else { return ("未知", false) }
+        guard created == noErr else {
+            return (L10n.t("permissions.status.unknown"), .unknown, false)
+        }
         defer { AEDisposeDesc(&target) }
 
         let status = AEDeterminePermissionToAutomateTarget(&target, typeWildCard, typeWildCard, false)
         switch status {
         case noErr:
-            return ("已允许", true)
+            return (L10n.t("permissions.status.allowed"), .granted, true)
         case OSStatus(errAEEventNotPermitted):
-            return ("已拒绝", false)
+            return (L10n.t("permissions.status.denied"), .denied, false)
         case OSStatus(errAEEventWouldRequireUserConsent), OSStatus(procNotFound):
-            return ("首次使用时询问", false)
+            return (L10n.t("permissions.status.firstUse"), .prompt, false)
         default:
-            return ("未知", false)
+            return (L10n.t("permissions.status.unknown"), .unknown, false)
         }
     }
 }

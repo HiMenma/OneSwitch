@@ -9,16 +9,16 @@ struct ShortcutsSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             SettingsSection(
-                title: "全局快捷键",
-                caption: "点击右侧胶囊后按下新的组合键；按 Esc 取消，按 Delete 清除。至少需要一个修饰键（F1–F20 可单独使用）。快捷键由 Carbon 全局注册，不需要辅助功能权限；若组合被系统占用，会保留原设置并提示。"
+                title: L10n.t("shortcuts.section.title"),
+                caption: L10n.t("shortcuts.section.caption")
             ) {
                 VStack(alignment: .leading, spacing: 12) {
-                    if let notice = model.shortcutNotice {
+                    if let noticeKey = model.shortcutNoticeKey {
                         HStack(spacing: 7) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(theme.danger)
-                            Text(notice)
+                            Text(L10n.t(noticeKey))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(theme.danger)
                                 .fixedSize(horizontal: false, vertical: true)

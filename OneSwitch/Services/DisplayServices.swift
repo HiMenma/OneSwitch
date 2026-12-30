@@ -93,12 +93,17 @@ final class ScreenResolutionService: SwitchService {
     private func snapshotLocked() -> SwitchSnapshot {
         if cachedOptions.isEmpty { rebuildLocked() }
         guard let current = CGDisplayCopyDisplayMode(displayID) else {
-            return .unavailable("无法读取显示器信息")
+            return .unavailable(L10n.t("resolution.unavailable.read"))
         }
+        let sizeText = "\(current.width) × \(current.height)"
         if cachedOptions.count <= 1 {
-            return SwitchSnapshot(phase: .off, subtitle: "仅支持 \(current.width) × \(current.height)", isUnavailable: true)
+            return SwitchSnapshot(
+                phase: .off,
+                subtitle: L10n.f("resolution.subtitle.single", sizeText),
+                isUnavailable: true
+            )
         }
-        return SwitchSnapshot(phase: .off, subtitle: "当前 \(current.width) × \(current.height)")
+        return SwitchSnapshot(phase: .off, subtitle: L10n.f("resolution.subtitle.current", sizeText))
     }
 
     func snapshot() async -> SwitchSnapshot {
@@ -117,7 +122,7 @@ final class ScreenResolutionService: SwitchService {
         let currentBefore = cachedCurrentID
 
         guard let mode else {
-            throw SwitchError("找不到所选分辨率，请重新打开列表。")
+            throw SwitchError(L10n.t("resolution.error.notFound"))
         }
         guard optionID != currentBefore else {
             return await snapshot()
@@ -126,16 +131,16 @@ final class ScreenResolutionService: SwitchService {
         var configuration: CGDisplayConfigRef?
         let begin = CGBeginDisplayConfiguration(&configuration)
         guard begin == .success, let configuration else {
-            throw SwitchError("无法开始显示器配置（CoreGraphics 错误 \(begin.rawValue)）。")
+            throw SwitchError(L10n.f("resolution.error.begin", Int(begin.rawValue)))
         }
         let configured = CGConfigureDisplayWithDisplayMode(configuration, displayID, mode, nil)
         guard configured == .success else {
             CGCancelDisplayConfiguration(configuration)
-            throw SwitchError("无法应用分辨率（CoreGraphics 错误 \(configured.rawValue)）。")
+            throw SwitchError(L10n.f("resolution.error.apply", Int(configured.rawValue)))
         }
         let completed = CGCompleteDisplayConfiguration(configuration, .forSession)
         guard completed == .success else {
-            throw SwitchError("系统拒绝切换分辨率（CoreGraphics 错误 \(completed.rawValue)）。")
+            throw SwitchError(L10n.f("resolution.error.complete", Int(completed.rawValue)))
         }
 
         try? await Task.sleep(nanoseconds: 450_000_000)

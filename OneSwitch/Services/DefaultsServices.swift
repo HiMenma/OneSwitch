@@ -12,23 +12,23 @@ final class DefaultsToggleService: SwitchService {
     private let entries: [Entry]
     private let defaultValue: Bool
     private let processToRestart: String?
-    private let onSubtitle: String
-    private let offSubtitle: String
+    private let onSubtitleKey: String
+    private let offSubtitleKey: String
 
     init(
         domain: String,
         entries: [Entry],
         defaultValue: Bool,
         processToRestart: String?,
-        onSubtitle: String,
-        offSubtitle: String
+        onSubtitleKey: String,
+        offSubtitleKey: String
     ) {
         self.domain = domain
         self.entries = entries
         self.defaultValue = defaultValue
         self.processToRestart = processToRestart
-        self.onSubtitle = onSubtitle
-        self.offSubtitle = offSubtitle
+        self.onSubtitleKey = onSubtitleKey
+        self.offSubtitleKey = offSubtitleKey
     }
 
     private func readIsOn() -> Bool {
@@ -39,7 +39,7 @@ final class DefaultsToggleService: SwitchService {
 
     func snapshot() async -> SwitchSnapshot {
         let on = readIsOn()
-        return SwitchSnapshot(phase: on ? .on : .off, subtitle: on ? onSubtitle : offSubtitle)
+        return SwitchSnapshot(phase: on ? .on : .off, subtitle: L10n.t(on ? onSubtitleKey : offSubtitleKey))
     }
 
     @discardableResult

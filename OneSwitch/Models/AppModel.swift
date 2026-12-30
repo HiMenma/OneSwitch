@@ -18,11 +18,11 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .switches: return "开关"
-        case .shortcuts: return "快捷键"
-        case .appearance: return "外观"
-        case .general: return "通用"
-        case .about: return "关于"
+        case .switches: return L10n.t("settings.tab.switches")
+        case .shortcuts: return L10n.t("settings.tab.shortcuts")
+        case .appearance: return L10n.t("settings.tab.appearance")
+        case .general: return L10n.t("settings.tab.general")
+        case .about: return L10n.t("settings.tab.about")
         }
     }
 }
@@ -34,15 +34,8 @@ struct PanelAppearance: Codable, Equatable {
 
         var title: String {
             switch self {
-            case .clear: return "通透"
-            case .tinted: return "着色"
-            }
-        }
-
-        var englishTitle: String {
-            switch self {
-            case .clear: return "Clear"
-            case .tinted: return "Tinted"
+            case .clear: return L10n.t("appearance.style.clear")
+            case .tinted: return L10n.t("appearance.style.tinted")
             }
         }
     }
@@ -53,15 +46,8 @@ struct PanelAppearance: Codable, Equatable {
 
         var title: String {
             switch self {
-            case .dark: return "墨镜"
-            case .light: return "雾面"
-            }
-        }
-
-        var englishTitle: String {
-            switch self {
-            case .dark: return "Dark"
-            case .light: return "Light"
+            case .dark: return L10n.t("appearance.tone.dark")
+            case .light: return L10n.t("appearance.tone.light")
             }
         }
     }
@@ -78,6 +64,7 @@ final class AppModel: ObservableObject {
         static let hidden = "oneswitch.hidden"
         static let shortcuts = "oneswitch.shortcuts"
         static let appearance = "oneswitch.appearance"
+        static let language = "oneswitch.language"
         static let airpodsAddress = "airpodsAddress"
         static let focusShortcutName = "focusShortcutName"
         static let defaultFocusShortcut = "OneSwitch Focus"
@@ -103,6 +90,8 @@ final class AppModel: ObservableObject {
         didSet { persistAppearance() }
     }
 
+    @Published private(set) var language: AppLanguage
+
     @Published var airpodsAddress: String {
         didSet { UserDefaults.standard.set(airpodsAddress, forKey: Keys.airpodsAddress) }
     }
@@ -111,11 +100,12 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(focusShortcutName, forKey: Keys.focusShortcutName) }
     }
 
-    @Published var shortcutNotice: String?
+    @Published var shortcutNoticeKey: String?
 
     /// Wiring provided by AppDelegate / PanelController.
     var onShortcutsChanged: (([SwitchID: KeyCombo]) -> [SwitchID: String])?
     var onRecordingChanged: ((Bool) -> Void)?
+    var onLanguageChanged: ((AppLanguage) -> Void)?
     var dismissPanel: (() -> Void)?
     var openPanel: (() -> Void)?
     var onResolutionChanged: (() -> Void)?
@@ -151,9 +141,25 @@ final class AppModel: ObservableObject {
             appearance = PanelAppearance()
         }
 
+        let savedLanguage = defaults.string(forKey: Keys.language).flatMap(AppLanguage.init(rawValue:)) ?? .system
+        language = savedLanguage
+        L10n.setLanguage(savedLanguage)
+
         airpodsAddress = defaults.string(forKey: Keys.airpodsAddress) ?? ""
         let savedFocusName = defaults.string(forKey: Keys.focusShortcutName) ?? ""
         focusShortcutName = savedFocusName.isEmpty ? Keys.defaultFocusShortcut : savedFocusName
+    }
+
+    // MARK: - Language
+
+    func setLanguage(_ newLanguage: AppLanguage) {
+        guard language != newLanguage else { return }
+        // Update the string bundle before publishing so views that re-render
+        // from this change already read strings in the new language.
+        L10n.setLanguage(newLanguage)
+        language = newLanguage
+        UserDefaults.standard.set(newLanguage.rawValue, forKey: Keys.language)
+        onLanguageChanged?(newLanguage)
     }
 
     // MARK: - Navigation
@@ -227,14 +233,14 @@ final class AppModel: ObservableObject {
 
         if let apply = onShortcutsChanged {
             let errors = apply(shortcuts)
-            if let message = errors[id] {
+            if let messageKey = errors[id] {
                 shortcuts = previous
                 _ = apply(shortcuts)
-                shortcutNotice = message
+                shortcutNoticeKey = messageKey
                 return
             }
         }
-        shortcutNotice = nil
+        shortcutNoticeKey = nil
     }
 
     func beginShortcutRecording() {
@@ -262,7 +268,8 @@ final class AppModel: ObservableObject {
         appearance = PanelAppearance()
         airpodsAddress = ""
         focusShortcutName = Keys.defaultFocusShortcut
-        shortcutNotice = nil
+        shortcutNoticeKey = nil
+        setLanguage(.system)
         _ = onShortcutsChanged?(shortcuts)
     }
 

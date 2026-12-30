@@ -19,9 +19,10 @@ struct PanelView: View {
 
     private var statusLine: String {
         if activeCount > 0 {
-            return "\(activeCount) 个开关已开启"
+            let key = activeCount == 1 ? "panel.status.active.one" : "panel.status.active.other"
+            return L10n.f(key, activeCount)
         }
-        return "轻点开关，立即改变系统状态"
+        return L10n.t("panel.status.idle")
     }
 
     var body: some View {
@@ -67,7 +68,7 @@ struct PanelView: View {
                     .contentTransition(.numericText())
             }
             Spacer(minLength: 8)
-            GlassIconButton(systemName: "gearshape.fill", label: "设置", size: 36, iconSize: 14) {
+            GlassIconButton(systemName: "gearshape.fill", label: L10n.t("panel.settingsButton"), size: 36, iconSize: 14) {
                 model.openSettings()
             }
         }
@@ -76,17 +77,17 @@ struct PanelView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("面板里还没有开关")
+            Text(L10n.t("panel.empty.title"))
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(theme.textPrimary)
-            Text("到「设置 › 开关」里点亮眼睛按钮，就能把需要的开关放回这里。")
+            Text(L10n.t("panel.empty.detail"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 model.openSettings(tab: .switches)
             } label: {
-                Text("打开设置")
+                Text(L10n.t("panel.empty.openSettings"))
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(theme.textPrimary)
                     .padding(.horizontal, 14)
@@ -104,9 +105,9 @@ struct PanelView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Text("状态每 3 秒同步")
+            Text(L10n.t("panel.footer.sync"))
             Spacer(minLength: 8)
-            Text("右键菜单栏图标可退出")
+            Text(L10n.t("panel.footer.quit"))
         }
         .font(.system(size: 10.5, weight: .medium))
         .foregroundStyle(theme.textTertiary)

@@ -87,7 +87,7 @@ final class PanelController: NSObject {
             button.target = self
             button.action = #selector(statusItemClicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.setAccessibilityLabel("OneSwitch 菜单栏开关")
+            button.setAccessibilityLabel(L10n.t("panel.statusItem.accessibilityLabel"))
         }
         statusItem = item
 
@@ -141,6 +141,14 @@ final class PanelController: NSObject {
                 }
             }
             .store(in: &cancellables)
+
+        model.$language
+            .sink { [weak self] _ in
+                DispatchQueue.main.async {
+                    self?.statusItem.button?.setAccessibilityLabel(L10n.t("panel.statusItem.accessibilityLabel"))
+                }
+            }
+            .store(in: &cancellables)
     }
 
     private func wireModel() {
@@ -175,23 +183,23 @@ final class PanelController: NSObject {
         let menu = NSMenu()
         menu.autoenablesItems = false
 
-        let openItem = NSMenuItem(title: "打开 OneSwitch", action: #selector(menuOpen), keyEquivalent: "")
+        let openItem = NSMenuItem(title: L10n.t("menu.open"), action: #selector(menuOpen), keyEquivalent: "")
         openItem.target = self
         menu.addItem(openItem)
 
-        let settingsItem = NSMenuItem(title: "设置…", action: #selector(menuSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: L10n.t("menu.settings"), action: #selector(menuSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
         menu.addItem(.separator())
 
-        let aboutItem = NSMenuItem(title: "关于 OneSwitch", action: #selector(menuAbout), keyEquivalent: "")
+        let aboutItem = NSMenuItem(title: L10n.t("menu.about"), action: #selector(menuAbout), keyEquivalent: "")
         aboutItem.target = self
         menu.addItem(aboutItem)
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "退出 OneSwitch", action: #selector(menuQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: L10n.t("menu.quit"), action: #selector(menuQuit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 

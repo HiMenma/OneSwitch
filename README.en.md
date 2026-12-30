@@ -38,7 +38,7 @@ The UI follows a Liquid Glass philosophy: **the entire panel is a single slab of
 ### Menu Bar & Panel
 
 - The persistent menu bar icon is a custom-drawn template image (rounded switch + knob) that automatically inverts with light/dark menu bar styles.
-- Left-click toggles the glass panel; right-click opens a menu: `Open OneSwitch`, `Settings…`, `About OneSwitch`, `Quit OneSwitch` (UI labels localized in Chinese in the app).
+- Left-click toggles the glass panel; right-click opens a menu: `Open OneSwitch`, `Settings…`, `About OneSwitch`, `Quit OneSwitch`. The interface supports Simplified Chinese and English; switch instantly in Settings › General › Language without restarting.
 - The panel and settings pages share the same glass slab: window size animates smoothly via `NSAnimationContext` when switching, while SwiftUI uses `glassEffectID("slab", in:)` (macOS 26+) or `matchedGeometryEffect` (macOS 15–25) to keep the same glass morphing continuously.
 - Clicking outside the panel or pressing Esc closes it; outside-click dismissal is temporarily disabled while system permission dialogs are visible.
 - All 18 switches are shown by default in a two-column grid, and panel height adjusts to the visible count. An empty state with an "Open Settings" button appears when all switches are hidden.
@@ -48,7 +48,7 @@ The UI follows a Liquid Glass philosophy: **the entire panel is a single slab of
 - **Switches**: Reorder by dragging rows (`onDrag` / `onDrop`) or with up/down arrows; eye buttons control visibility in the panel; includes "Show All" and "Reset Default Order".
 - **Shortcuts**: Record a global hotkey for each switch. Click the capsule and press a key combo; Esc cancels, Delete clears; at least one modifier key is required (F1–F20 may be used alone). Hotkeys are registered via Carbon `RegisterEventHotKey` and need no Accessibility permission. Conflicting combos preempt the other switch's binding; if a combo is taken by the system, the original binding is kept and a notice is shown. Registered hotkeys are temporarily suspended during recording to avoid accidental triggers.
 - **Appearance**: Clear / Tinted, Dark (sunglasses) / Light (frosted), tint intensity slider, and reset to default appearance. All changes apply immediately and persist.
-- **General**: Launch at login (`SMAppService.mainApp`), preferred headphone device (auto / specific paired audio device), Focus shortcut name, system permission statuses, and "Open Settings" links.
+- **General**: Interface language (Follow System / 简体中文 / English, applied immediately), launch at login (`SMAppService.mainApp`), preferred headphone device (auto / specific paired audio device), Focus shortcut name, system permission statuses, and "Open Settings" links.
 - **About**: Original app icon, version info, design notes, implementation notes, quit, and reset all settings.
 
 ### Launch at Login
@@ -75,6 +75,8 @@ Switches that need no permission: Hide Desktop Icons, Keep Awake, Screen Saver, 
 - `NSAppleEventsUsageDescription`
 - `NSBluetoothAlwaysUsageDescription`
 - `NSFocusStatusUsageDescription`
+
+Usage descriptions, copyright, and display name are localized for Simplified Chinese and English via `Resources/InfoPlist.xcstrings`; UI strings live in `Resources/Localizable.xcstrings`.
 
 App Sandbox is disabled (`ENABLE_APP_SANDBOX = NO`) because the app invokes `defaults`, `killall`, `osascript`, Bluetooth, and private frameworks. The project uses ad-hoc signing (`CODE_SIGN_IDENTITY = "-"`) and is not notarized.
 
@@ -207,8 +209,10 @@ OneSwitch/
     DebugLog.swift             Debug logging (no-op in Release)
   Models/
     SwitchModels.swift         SwitchID, SwitchCatalog (titles/icons/descriptions), snapshot models
-    AppModel.swift             Routing, ordering, visibility, hotkeys, appearance, persistence
+    AppModel.swift             Routing, ordering, visibility, hotkeys, appearance, language, persistence
     KeyCombo.swift             Key codes / modifiers, Carbon mapping, display names
+  Support/
+    Localization.swift         AppLanguage, lproj bundle resolution, L10n dynamic lookups
   Services/
     SwitchService.swift        Service protocol
     SwitchManager.swift        State refresh (3s polling while panel visible), toggling, toasts, concurrency guard
@@ -238,6 +242,8 @@ OneSwitch/
     GeneralSettingsView.swift  Launch at login, headphones, Focus, permissions
     AboutSettingsView.swift    About page
   Resources/Assets.xcassets/   AppIcon (custom PNGs), AccentColor
+  Resources/Localizable.xcstrings  String Catalog (en / zh-Hans)
+  Resources/InfoPlist.xcstrings    InfoPlist localization (usage descriptions, copyright, display name)
 Scripts/make_icon.swift       Generates original 16–1024 px icons with CoreGraphics
 Makefile / README.md / README.en.md
 ```

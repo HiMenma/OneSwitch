@@ -66,13 +66,16 @@ final class NightShiftService: SwitchService {
 
     private func readLocked() -> SwitchSnapshot {
         guard let client = getClient() else {
-            return .unavailable("系统不支持夜览控制")
+            return .unavailable(L10n.t("nightShift.unavailable.noAPI"))
         }
         guard CoreBrightnessBridge.boolGetter(client, "supported") == true else {
-            return .unavailable("此显示器不支持夜览")
+            return .unavailable(L10n.t("nightShift.unavailable.display"))
         }
         let enabled = CoreBrightnessBridge.blueLightEnabled(client) ?? false
-        return SwitchSnapshot(phase: enabled ? .on : .off, subtitle: enabled ? "夜览已开启" : "夜览已关闭")
+        return SwitchSnapshot(
+            phase: enabled ? .on : .off,
+            subtitle: L10n.t(enabled ? "nightShift.subtitle.on" : "nightShift.subtitle.off")
+        )
     }
 
     func snapshot() async -> SwitchSnapshot {
@@ -82,20 +85,23 @@ final class NightShiftService: SwitchService {
     @discardableResult
     func set(_ on: Bool) async throws -> SwitchSnapshot {
         guard let client = getClient() else {
-            throw SwitchError("当前系统未提供夜览控制接口（CoreBrightness 私有 API 不可用）。")
+            throw SwitchError(L10n.t("nightShift.error.noAPI"))
         }
         guard CoreBrightnessBridge.boolGetter(client, "supported") == true else {
-            throw SwitchError("此显示器不支持夜览。")
+            throw SwitchError(L10n.t("nightShift.error.display"))
         }
         guard let accepted = CoreBrightnessBridge.boolSetter(client, "setEnabled:", on), accepted else {
-            throw SwitchError("系统拒绝了夜览设置，可能被「显示器」设置或系统策略锁定。")
+            throw SwitchError(L10n.t("nightShift.error.rejected"))
         }
         try? await Task.sleep(nanoseconds: 160_000_000)
         let now = CoreBrightnessBridge.blueLightEnabled(client) ?? !on
         guard now == on else {
-            throw SwitchError("夜览状态没有改变，可能被系统设置锁定。")
+            throw SwitchError(L10n.t("nightShift.error.unchanged"))
         }
-        return SwitchSnapshot(phase: now ? .on : .off, subtitle: now ? "夜览已开启" : "夜览已关闭")
+        return SwitchSnapshot(
+            phase: now ? .on : .off,
+            subtitle: L10n.t(now ? "nightShift.subtitle.on" : "nightShift.subtitle.off")
+        )
     }
 }
 
@@ -113,15 +119,18 @@ final class TrueToneService: SwitchService {
 
     private func readLocked() -> SwitchSnapshot {
         guard let client = getClient() else {
-            return .unavailable("系统不支持原彩显示控制")
+            return .unavailable(L10n.t("trueTone.unavailable.noAPI"))
         }
         let supported = CoreBrightnessBridge.boolGetter(client, "supported") ?? false
         let available = CoreBrightnessBridge.boolGetter(client, "available") ?? false
         guard supported, available else {
-            return .unavailable("此显示器不支持原彩显示")
+            return .unavailable(L10n.t("trueTone.unavailable.display"))
         }
         let enabled = CoreBrightnessBridge.boolGetter(client, "enabled") ?? false
-        return SwitchSnapshot(phase: enabled ? .on : .off, subtitle: enabled ? "原彩显示已开启" : "原彩显示已关闭")
+        return SwitchSnapshot(
+            phase: enabled ? .on : .off,
+            subtitle: L10n.t(enabled ? "trueTone.subtitle.on" : "trueTone.subtitle.off")
+        )
     }
 
     func snapshot() async -> SwitchSnapshot {
@@ -131,21 +140,24 @@ final class TrueToneService: SwitchService {
     @discardableResult
     func set(_ on: Bool) async throws -> SwitchSnapshot {
         guard let client = getClient() else {
-            throw SwitchError("当前系统未提供原彩显示控制接口（CoreBrightness 私有 API 不可用）。")
+            throw SwitchError(L10n.t("trueTone.error.noAPI"))
         }
         let supported = CoreBrightnessBridge.boolGetter(client, "supported") ?? false
         let available = CoreBrightnessBridge.boolGetter(client, "available") ?? false
         guard supported, available else {
-            throw SwitchError("此显示器不支持原彩显示。")
+            throw SwitchError(L10n.t("trueTone.error.display"))
         }
         guard let accepted = CoreBrightnessBridge.boolSetter(client, "setEnabled:", on), accepted else {
-            throw SwitchError("系统拒绝了原彩显示设置。")
+            throw SwitchError(L10n.t("trueTone.error.rejected"))
         }
         try? await Task.sleep(nanoseconds: 160_000_000)
         let now = CoreBrightnessBridge.boolGetter(client, "enabled") ?? !on
         guard now == on else {
-            throw SwitchError("原彩显示状态没有改变。")
+            throw SwitchError(L10n.t("trueTone.error.unchanged"))
         }
-        return SwitchSnapshot(phase: now ? .on : .off, subtitle: now ? "原彩显示已开启" : "原彩显示已关闭")
+        return SwitchSnapshot(
+            phase: now ? .on : .off,
+            subtitle: L10n.t(now ? "trueTone.subtitle.on" : "trueTone.subtitle.off")
+        )
     }
 }
