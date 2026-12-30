@@ -10,8 +10,12 @@ struct SwitchesSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             SettingsSection(
-                title: "面板开关",
-                caption: "拖拽行或使用右侧箭头调整顺序；眼睛按钮决定是否显示在面板中。当前显示 \(model.visibleSwitches().count) / \(model.order.count) 个开关。"
+                title: L10n.t("switches.section.title"),
+                caption: L10n.f(
+                    "switches.section.caption",
+                    model.visibleSwitches().count,
+                    model.order.count
+                )
             ) {
                 VStack(spacing: 2) {
                     ForEach(model.order) { id in
@@ -42,12 +46,12 @@ struct SwitchesSettingsView: View {
             }
 
             HStack(spacing: 10) {
-                FlatGlassButton(title: "全部显示", systemImage: "eye.fill") {
+                FlatGlassButton(title: L10n.t("switches.showAll"), systemImage: "eye.fill") {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                         model.showAllSwitches()
                     }
                 }
-                FlatGlassButton(title: "恢复默认顺序", systemImage: "arrow.counterclockwise") {
+                FlatGlassButton(title: L10n.t("switches.restoreOrder"), systemImage: "arrow.counterclockwise") {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
                         model.order = SwitchCatalog.defaultOrder
                     }
@@ -77,7 +81,7 @@ private struct ReorderRow: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(theme.textTertiary)
                 .frame(width: 16)
-                .help("拖拽调整顺序")
+                .help(L10n.t("switches.dragHelp"))
 
             Image(systemName: definition.symbol)
                 .font(.system(size: 14, weight: .semibold))
@@ -92,11 +96,11 @@ private struct ReorderRow: View {
 
             Spacer(minLength: 8)
 
-            MiniIconButton(systemName: "chevron.up", label: "上移 \(definition.title)", enabled: canMoveUp, theme: theme, action: moveUp)
-            MiniIconButton(systemName: "chevron.down", label: "下移 \(definition.title)", enabled: canMoveDown, theme: theme, action: moveDown)
+            MiniIconButton(systemName: "chevron.up", label: L10n.f("switches.moveUp", definition.title), enabled: canMoveUp, theme: theme, action: moveUp)
+            MiniIconButton(systemName: "chevron.down", label: L10n.f("switches.moveDown", definition.title), enabled: canMoveDown, theme: theme, action: moveDown)
             MiniIconButton(
                 systemName: isVisible ? "eye.fill" : "eye.slash.fill",
-                label: isVisible ? "隐藏 \(definition.title)" : "显示 \(definition.title)",
+                label: isVisible ? L10n.f("switches.hide", definition.title) : L10n.f("switches.show", definition.title),
                 enabled: true,
                 highlighted: isVisible,
                 theme: theme,

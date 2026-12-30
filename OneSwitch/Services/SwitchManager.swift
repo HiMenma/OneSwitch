@@ -62,16 +62,16 @@ final class SwitchManager: ObservableObject {
             entries: [.init(key: "CreateDesktop", valueWhenOn: false)],
             defaultValue: true,
             processToRestart: "Finder",
-            onSubtitle: "桌面图标已隐藏",
-            offSubtitle: "桌面图标可见"
+            onSubtitleKey: "desktopIcons.subtitle.on",
+            offSubtitleKey: "desktopIcons.subtitle.off"
         )
         let dock = DefaultsToggleService(
             domain: "com.apple.dock",
             entries: [.init(key: "autohide", valueWhenOn: true)],
             defaultValue: false,
             processToRestart: "Dock",
-            onSubtitle: "Dock 已自动隐藏",
-            offSubtitle: "Dock 始终显示"
+            onSubtitleKey: "dock.subtitle.on",
+            offSubtitleKey: "dock.subtitle.off"
         )
         let widgets = DefaultsToggleService(
             domain: "com.apple.WindowManager",
@@ -81,16 +81,16 @@ final class SwitchManager: ObservableObject {
             ],
             defaultValue: false,
             processToRestart: "WindowManager",
-            onSubtitle: "桌面小组件已隐藏",
-            offSubtitle: "桌面小组件可见"
+            onSubtitleKey: "widgets.subtitle.on",
+            offSubtitleKey: "widgets.subtitle.off"
         )
         let hiddenFiles = DefaultsToggleService(
             domain: "com.apple.finder",
             entries: [.init(key: "AppleShowAllFiles", valueWhenOn: true)],
             defaultValue: false,
             processToRestart: "Finder",
-            onSubtitle: "Finder 显示隐藏文件",
-            offSubtitle: "不显示隐藏文件"
+            onSubtitleKey: "hiddenFiles.subtitle.on",
+            offSubtitleKey: "hiddenFiles.subtitle.off"
         )
 
         let keepAwake = KeepAwakeService()
@@ -139,6 +139,18 @@ final class SwitchManager: ObservableObject {
         lockKeyboard.onStateChange = { [weak self] in
             Task { @MainActor in
                 await self?.refresh(id: .lockKeyboard)
+            }
+        }
+
+        // Snapshots cache display strings, so re-read every service when the
+        // interface language changes. The callback fires synchronously from
+        // AppModel.setLanguage before any toast shown by the caller.
+        model.onLanguageChanged = { [weak self] _ in
+            guard let self else { return }
+            self.dismissToast()
+            self.lockKeyboardService.refreshHUD()
+            Task { @MainActor in
+                await self.refreshAll()
             }
         }
     }
@@ -266,7 +278,7 @@ final class SwitchManager: ObservableObject {
             showToast(
                 message,
                 style: .error,
-                actionTitle: permissionURL == nil ? nil : "打开设置",
+                actionTitle: permissionURL == nil ? nil : L10n.t("common.openSettings"),
                 actionURL: permissionURL
             )
             if !model.isPanelVisible {
@@ -282,7 +294,9 @@ final class SwitchManager: ObservableObject {
                 snapshots[.screenResolution] = snap
                 refreshResolutionOptions()
                 model.onResolutionChanged?()
-                showToast("已切换到 \(snap.subtitle.replacingOccurrences(of: "当前 ", with: ""))", style: .success)
+                let optionTitle = resolutionOptions.first(where: { $0.id == optionID })?.title
+                let message = optionTitle.map { L10n.f("toast.resolutionSwitched", $0) } ?? snap.subtitle
+                showToast(message, style: .success)
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 showToast(message, style: .error)

@@ -17,10 +17,10 @@ struct ResolutionPickerView: View {
 
             if manager.resolutionOptions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("没有可用的分辨率选项")
+                    Text(L10n.t("resolution.empty.title"))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(theme.textPrimary)
-                    Text("系统没有返回主显示器的可用模式，可能当前处于镜像或远程会话。")
+                    Text(L10n.t("resolution.empty.detail"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -62,15 +62,15 @@ struct ResolutionPickerView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            GlassIconButton(systemName: "chevron.left", label: "返回开关面板", size: 36, iconSize: 13) {
+            GlassIconButton(systemName: "chevron.left", label: L10n.t("settings.backToPanel"), size: 36, iconSize: 13) {
                 model.closeResolutionPicker()
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text("屏幕分辨率")
+                Text(L10n.t("resolution.header.title"))
                     .font(.system(size: 20, weight: .bold))
                     .tracking(-0.2)
                     .foregroundStyle(theme.textPrimary)
-                Text("主显示器 · \(manager.snapshot(for: .screenResolution).subtitle)")
+                Text(L10n.f("resolution.header.subtitle", manager.snapshot(for: .screenResolution).subtitle))
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(theme.textSecondary)
             }
@@ -81,9 +81,9 @@ struct ResolutionPickerView: View {
 
     private var footerText: String {
         if manager.resolutionOptions.count <= 1 {
-            return "当前显示器只提供一种可用分辨率"
+            return L10n.t("resolution.footer.single")
         }
-        return "选择后立即生效 · 由 CoreGraphics 提供"
+        return L10n.t("resolution.footer.normal")
     }
 }
 
@@ -129,7 +129,7 @@ private struct ResolutionModeCell: View {
         .onHover { value in
             withAnimation(.easeOut(duration: 0.14)) { hovering = value }
         }
-        .accessibilityLabel("\(option.title)，\(option.detail)")
-        .accessibilityValue(isCurrent ? "当前分辨率" : "可切换")
+        .accessibilityLabel(L10n.f("resolution.cell.accessibilityLabel", option.title, option.detail))
+        .accessibilityValue(L10n.t(isCurrent ? "resolution.cell.current" : "resolution.cell.available"))
     }
 }

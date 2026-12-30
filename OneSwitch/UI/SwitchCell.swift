@@ -88,8 +88,8 @@ struct SwitchCell: View {
     }
 
     private var accessibilityValue: String {
-        if snapshot.isUnavailable { return "不可用：\(snapshot.subtitle)" }
-        if snapshot.isBusy { return "处理中" }
+        if snapshot.isUnavailable { return L10n.f("switch.cell.unavailable", snapshot.subtitle) }
+        if snapshot.isBusy { return L10n.t("switch.cell.busy") }
         if definition.kind == .action { return snapshot.subtitle }
         return snapshot.subtitle
     }

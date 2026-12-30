@@ -65,7 +65,7 @@ struct ToastView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("关闭提示")
+            .accessibilityLabel(L10n.t("toast.dismiss"))
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)

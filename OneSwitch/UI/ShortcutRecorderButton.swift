@@ -94,7 +94,7 @@ struct ShortcutRecorderButton: View {
                         .fill(theme.accent)
                         .frame(width: 5, height: 5)
                 }
-                Text(recording ? "请按按键…" : (combo?.displayString ?? "未设置"))
+                Text(recording ? L10n.t("shortcuts.recorder.recording") : (combo?.displayString ?? L10n.t("shortcuts.recorder.unset")))
                     .font(.system(size: 11.5, weight: .semibold, design: recording ? .default : .monospaced))
                     .foregroundStyle(recording ? theme.accent : (combo == nil ? theme.textSecondary : theme.textPrimary))
                     .lineLimit(1)
@@ -111,8 +111,10 @@ struct ShortcutRecorderButton: View {
         .onDisappear {
             if recording { stopRecording() }
         }
-        .accessibilityLabel("录制快捷键，当前 \(combo?.displayString ?? "未设置")")
-        .help(recording ? "按下新的组合键，Esc 取消，Delete 清除" : "点击录制快捷键")
+        .accessibilityLabel(
+            L10n.f("shortcuts.recorder.accessibilityLabel", combo?.displayString ?? L10n.t("shortcuts.recorder.unset"))
+        )
+        .help(recording ? L10n.t("shortcuts.recorder.helpRecording") : L10n.t("shortcuts.recorder.helpIdle"))
     }
 
     private func startRecording() {

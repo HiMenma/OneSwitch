@@ -11,6 +11,8 @@ final class HotKeyCenter {
     var onTrigger: ((SwitchID) -> Void)?
 
     private static let signature: OSType = 0x4F535748 // 'OSWH'
+    /// Localization key returned for combos the system refused to register.
+    static let conflictErrorKey = "shortcut.conflict"
 
     init() {
         installHandler()
@@ -54,8 +56,9 @@ final class HotKeyCenter {
         InstallEventHandler(GetApplicationEventTarget(), callback, 1, &eventType, userData, &handlerRef)
     }
 
-    /// Replaces all registered global hotkeys. Returns per-switch errors for combos
-    /// the system refused to register (usually because another app owns them).
+    /// Replaces all registered global hotkeys. Returns per-switch localization
+    /// keys for combos the system refused to register (usually because another
+    /// app owns them).
     @discardableResult
     func reload(_ combos: [SwitchID: KeyCombo]) -> [SwitchID: String] {
         currentCombos = combos
@@ -92,7 +95,7 @@ final class HotKeyCenter {
                 hotKeyRefs[hotKeyID] = ref
                 idToSwitch[hotKeyID] = id
             } else {
-                errors[id] = "这个快捷键已被系统或其他应用占用，请换一个组合。"
+                errors[id] = Self.conflictErrorKey
             }
         }
         return errors

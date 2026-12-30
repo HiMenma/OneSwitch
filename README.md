@@ -38,7 +38,7 @@
 ### 菜单栏与面板
 
 - 菜单栏常驻图标为自绘模板图（圆角开关 + 旋钮），随系统菜单栏深浅自动反色。
-- 左键点击打开/关闭玻璃面板；右键打开菜单：`打开 OneSwitch`、`设置…`、`关于 OneSwitch`、`退出 OneSwitch`。
+- 左键点击打开/关闭玻璃面板；右键打开菜单：`打开 OneSwitch`、`设置…`、`关于 OneSwitch`、`退出 OneSwitch`。界面支持简体中文与 English，可在「设置 › 通用 › 语言」中即时切换，无需重启。
 - 面板与设置页共用同一块玻璃：切换时窗口尺寸用 `NSAnimationContext` 连续展开/收拢，SwiftUI 侧用 `glassEffectID("slab", in:)`（macOS 26+）或 `matchedGeometryEffect`（macOS 15–25）保持同一块玻璃的连续形变。
 - 点击面板外部或按 Esc 关闭面板；系统授权对话框弹出期间会暂时禁止外部点击误关闭。
 - 18 个开关默认全部显示；两列网格，面板高度随显示数量自动调整。全部隐藏时提供空状态与「打开设置」。
@@ -48,7 +48,7 @@
 - **开关**：拖拽行排序（`onDrag` / `onDrop`），也可用上下箭头逐项移动；眼睛按钮控制是否显示在面板中；支持「全部显示」「恢复默认顺序」。
 - **快捷键**：每个开关可录制一个全局快捷键。点击胶囊后按下组合键；Esc 取消，Delete 清除；至少需要一个修饰键（F1–F20 可单独使用）。快捷键通过 Carbon `RegisterEventHotKey` 注册，不需要辅助功能权限。组合冲突时会抢占原开关的快捷键；被系统占用时保留原设置并提示。录制期间会临时挂起已注册热键，避免误触发。
 - **外观**：通透 Clear / 着色 Tinted、墨镜 Dark / 雾面 Light、色调浓度滑杆、恢复默认外观。所有变化立即生效并持久化。
-- **通用**：开机自启（`SMAppService.mainApp`）、默认耳机设备选择（自动 / 指定已配对音频设备）、专注模式快捷指令名称、系统权限状态与「打开设置」入口。
+- **通用**：界面语言（跟随系统 / 简体中文 / English，切换后立即生效）、开机自启（`SMAppService.mainApp`）、默认耳机设备选择（自动 / 指定已配对音频设备）、专注模式快捷指令名称、系统权限状态与「打开设置」入口。
 - **关于**：原创应用图标、版本信息、设计说明、实现说明、退出与重置所有设置。
 
 ### 开机自启
@@ -75,6 +75,8 @@
 - `NSAppleEventsUsageDescription`
 - `NSBluetoothAlwaysUsageDescription`
 - `NSFocusStatusUsageDescription`
+
+权限说明、版权与显示名通过 `Resources/InfoPlist.xcstrings` 提供简体中文与 English 两套本地化文案；界面文案位于 `Resources/Localizable.xcstrings`。
 
 App Sandbox 关闭（`ENABLE_APP_SANDBOX = NO`），否则无法调用 `defaults`、`killall`、`osascript`、蓝牙与私有框架。工程使用 ad-hoc 签名（`CODE_SIGN_IDENTITY = "-"`），未做公证。
 
@@ -207,8 +209,10 @@ OneSwitch/
     DebugLog.swift             Debug 日志（Release 中为空实现）
   Models/
     SwitchModels.swift         SwitchID、SwitchCatalog（标题/图标/说明）、快照模型
-    AppModel.swift             路由、顺序、隐藏、快捷键、外观、持久化
+    AppModel.swift             路由、顺序、隐藏、快捷键、外观、语言、持久化
     KeyCombo.swift             键码/修饰键、Carbon 映射、按键显示名
+  Support/
+    Localization.swift         语言枚举、lproj Bundle 解析、L10n 动态取词
   Services/
     SwitchService.swift        服务协议
     SwitchManager.swift        状态刷新（3 秒轮询，面板可见时）、切换、Toast、并发保护
@@ -238,6 +242,8 @@ OneSwitch/
     GeneralSettingsView.swift  启动、耳机、专注、权限
     AboutSettingsView.swift    关于页
   Resources/Assets.xcassets/   AppIcon（自绘 PNG）、AccentColor
+  Resources/Localizable.xcstrings  String Catalog（en / zh-Hans）
+  Resources/InfoPlist.xcstrings    InfoPlist 本地化（权限说明、版权、显示名）
 Scripts/make_icon.swift       用 CoreGraphics 生成 16–1024 的原创图标
 Makefile / README.md
 ```

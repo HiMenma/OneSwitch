@@ -38,7 +38,7 @@ final class CleanScreenService: SwitchService {
     func snapshot() async -> SwitchSnapshot {
         SwitchSnapshot(
             phase: isActive ? .on : .off,
-            subtitle: isActive ? "清屏中 · 点击或按 Esc 退出" : "轻点覆盖所有屏幕"
+            subtitle: L10n.t(isActive ? "cleanScreen.subtitle.active" : "cleanScreen.subtitle.idle")
         )
     }
 
@@ -77,7 +77,7 @@ final class CleanScreenService: SwitchService {
                 DispatchQueue.main.async { self?.dismiss() }
             }
 
-            let hint = NSTextField(labelWithString: "按 Esc 或点击任意位置退出清屏")
+            let hint = NSTextField(labelWithString: L10n.t("cleanScreen.hint"))
             hint.font = NSFont.systemFont(ofSize: 13, weight: .medium)
             hint.textColor = NSColor.white.withAlphaComponent(0.32)
             hint.alignment = .center
@@ -151,7 +151,10 @@ final class LockKeyboardService: SwitchService {
     var onStateChange: (() -> Void)?
 
     func snapshot() async -> SwitchSnapshot {
-        SwitchSnapshot(phase: isLocked ? .on : .off, subtitle: isLocked ? "键盘已锁定 · 点按提示解锁" : "键盘正常输入")
+        SwitchSnapshot(
+            phase: isLocked ? .on : .off,
+            subtitle: L10n.t(isLocked ? "keyboard.subtitle.locked" : "keyboard.subtitle.unlocked")
+        )
     }
 
     @discardableResult
@@ -171,7 +174,7 @@ final class LockKeyboardService: SwitchService {
             let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
             _ = AXIsProcessTrustedWithOptions(options)
             throw SwitchError(
-                "锁定键盘需要「辅助功能」权限。请在「系统设置 › 隐私与安全性 › 辅助功能」中打开 OneSwitch，然后再次点击开关。",
+                L10n.t("keyboard.error.permission"),
                 permissionURL: PermissionLinks.accessibility
             )
         }
@@ -202,14 +205,14 @@ final class LockKeyboardService: SwitchService {
             userInfo: Unmanaged.passUnretained(self).toOpaque()
         ) else {
             throw SwitchError(
-                "无法创建键盘事件拦截。辅助功能权限可能尚未生效，请重新打开 OneSwitch 或重新授权后再试。",
+                L10n.t("keyboard.error.tap"),
                 permissionURL: PermissionLinks.accessibility
             )
         }
 
         guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
             CFMachPortInvalidate(tap)
-            throw SwitchError("无法创建键盘事件拦截的运行循环源。")
+            throw SwitchError(L10n.t("keyboard.error.runLoop"))
         }
 
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -240,6 +243,13 @@ final class LockKeyboardService: SwitchService {
 
     func stop() {
         stopLock()
+    }
+
+    /// Rebuilds the floating HUD so its text follows a language change.
+    func refreshHUD() {
+        guard hudPanel != nil else { return }
+        hideHUD()
+        showHUD()
     }
 
     private func unlockFromHUD() {
@@ -299,16 +309,16 @@ struct KeyboardLockHUDView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color(red: 1.0, green: 0.69, blue: 0.30))
             VStack(alignment: .leading, spacing: 1) {
-                Text("键盘已锁定")
+                Text(L10n.t("keyboard.hud.title"))
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.96))
-                Text("鼠标仍可用")
+                Text(L10n.t("keyboard.hud.subtitle"))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.58))
             }
             Spacer(minLength: 8)
             Button(action: onUnlock) {
-                Text("解锁")
+                Text(L10n.t("keyboard.hud.unlock"))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.96))
                     .padding(.horizontal, 12)

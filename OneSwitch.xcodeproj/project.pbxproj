@@ -186,18 +186,19 @@
 				INFOPLIST_KEY_CFBundleDisplayName = OneSwitch;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "OneSwitch 需要控制 System Events 来切换深色模式，并在锁定屏幕时发送快捷键。";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "OneSwitch 需要访问蓝牙来查找并连接已配对的 AirPods 或耳机。";
-				INFOPLIST_KEY_NSFocusStatusUsageDescription = "OneSwitch 读取专注模式状态，以便在面板中显示准确状态。";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 OneSwitch contributors. 独立实现，与 Fireball Studio 无关。";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "OneSwitch needs to control System Events to switch Dark Mode and to send keyboard shortcuts when locking the screen.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "OneSwitch needs Bluetooth access to find and connect to paired AirPods or headphones.";
+				INFOPLIST_KEY_NSFocusStatusUsageDescription = "OneSwitch reads Focus status to show accurate status in the panel.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 OneSwitch contributors. Independent implementation, not affiliated with Fireball Studio.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.menmapro.OneSwitch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = 5.0;
 			};
@@ -218,18 +219,19 @@
 				INFOPLIST_KEY_CFBundleDisplayName = OneSwitch;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "OneSwitch 需要控制 System Events 来切换深色模式，并在锁定屏幕时发送快捷键。";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "OneSwitch 需要访问蓝牙来查找并连接已配对的 AirPods 或耳机。";
-				INFOPLIST_KEY_NSFocusStatusUsageDescription = "OneSwitch 读取专注模式状态，以便在面板中显示准确状态。";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 OneSwitch contributors. 独立实现，与 Fireball Studio 无关。";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "OneSwitch needs to control System Events to switch Dark Mode and to send keyboard shortcuts when locking the screen.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "OneSwitch needs Bluetooth access to find and connect to paired AirPods or headphones.";
+				INFOPLIST_KEY_NSFocusStatusUsageDescription = "OneSwitch reads Focus status to show accurate status in the panel.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 OneSwitch contributors. Independent implementation, not affiliated with Fireball Studio.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.menmapro.OneSwitch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = 5.0;
 			};

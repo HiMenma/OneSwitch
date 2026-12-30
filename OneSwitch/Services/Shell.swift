@@ -136,7 +136,10 @@ enum Prefs {
     static func writeBool(domain: String, key: String, value: Bool) async throws {
         let result = await Shell.run("/usr/bin/defaults", ["write", domain, key, "-bool", value ? "true" : "false"])
         guard result.ok else {
-            throw SwitchError("写入系统偏好设置失败：\(result.combinedOutput.isEmpty ? "defaults 返回错误" : result.combinedOutput)")
+            let detail = result.combinedOutput.isEmpty
+                ? L10n.t("prefs.writeFailed.fallback")
+                : result.combinedOutput
+            throw SwitchError(L10n.f("prefs.writeFailed", detail))
         }
     }
 }
@@ -147,19 +150,20 @@ enum AppleScriptErrorMapper {
     static func message(for result: ShellResult, fallback: String, permissionLink: URL? = PermissionLinks.automation) -> String {
         let text = result.combinedOutput
         let lower = text.lowercased()
+        // Match the raw system output; these literals are not display text.
         if lower.contains("-1743") || lower.contains("not authorized") || lower.contains("未获得授权") || lower.contains("不允许") {
-            return "需要「自动化」权限：请在「系统设置 › 隐私与安全性 › 自动化」中允许 OneSwitch 控制 System Events，然后重试。"
+            return L10n.t("appleScript.error.permission")
         }
         if lower.contains("-128") || lower.contains("user canceled") || lower.contains("用户取消") || lower.contains("取消") {
-            return "操作已取消。"
+            return L10n.t("appleScript.error.cancelled")
         }
         if lower.contains("-600") || lower.contains("isn’t running") || lower.contains("isn't running") || lower.contains("未运行") {
-            return "System Events 未运行，请稍后重试。"
+            return L10n.t("appleScript.error.systemEventsNotRunning")
         }
         if result.timedOut {
-            return "操作超时。"
+            return L10n.t("appleScript.error.timeout")
         }
         let detail = text.isEmpty ? fallback : text
-        return "\(fallback)：\(detail)"
+        return L10n.f("appleScript.error.fallback", fallback, detail)
     }
 }

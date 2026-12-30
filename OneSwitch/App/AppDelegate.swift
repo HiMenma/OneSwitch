@@ -45,8 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         manager.startAutoRefresh()
 
         if !errors.isEmpty {
-            let message = "部分快捷键未能注册：" + errors.keys.map { SwitchCatalog.definition(for: $0).title }.joined(separator: "、")
-            manager.showToast(message, style: .error)
+            let titles = errors.keys.map { SwitchCatalog.definition(for: $0).title }
+                .joined(separator: L10n.t("common.listSeparator"))
+            manager.showToast(L10n.f("toast.shortcutsFailed", titles), style: .error)
         }
 
         applyDebugLaunchArguments()

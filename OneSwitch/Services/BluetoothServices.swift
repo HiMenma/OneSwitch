@@ -23,8 +23,9 @@ final class AirPodsService: SwitchService {
     }
 
     private static func displayName(_ device: IOBluetoothDevice) -> String {
-        let name = (device.name ?? device.nameOrAddress ?? "耳机").trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? "耳机" : name
+        let fallback = L10n.t("airpods.defaultName")
+        let name = (device.name ?? device.nameOrAddress ?? fallback).trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? fallback : name
     }
 
     /// Lists paired audio devices. Calling this may trigger the Bluetooth permission prompt.
@@ -74,27 +75,27 @@ final class AirPodsService: SwitchService {
 
     func snapshot() async -> SwitchSnapshot {
         if permissionDenied() {
-            return .unavailable("需要蓝牙权限")
+            return .unavailable(L10n.t("airpods.unavailable.permission"))
         }
         // Do not call IOBluetooth before the user has granted Bluetooth access:
         // querying paired devices would trigger the system prompt on first refresh.
         if CBManager.authorization == .notDetermined {
-            return SwitchSnapshot(phase: .off, subtitle: "点按连接 AirPods")
+            return SwitchSnapshot(phase: .off, subtitle: L10n.t("airpods.subtitle.connect"))
         }
         guard let device = targetDevice() else {
-            return SwitchSnapshot(phase: .off, subtitle: "未发现已配对的耳机")
+            return SwitchSnapshot(phase: .off, subtitle: L10n.t("airpods.subtitle.noPaired"))
         }
         if device.isConnected() {
-            return SwitchSnapshot(phase: .on, subtitle: "已连接 · 点按断开")
+            return SwitchSnapshot(phase: .on, subtitle: L10n.t("airpods.subtitle.connected"))
         }
-        return SwitchSnapshot(phase: .off, subtitle: "已配对 · 点按连接")
+        return SwitchSnapshot(phase: .off, subtitle: L10n.t("airpods.subtitle.paired"))
     }
 
     @discardableResult
     func set(_ on: Bool) async throws -> SwitchSnapshot {
         if permissionDenied() {
             throw SwitchError(
-                "需要蓝牙权限：请在「系统设置 › 隐私与安全性 › 蓝牙」中允许 OneSwitch，然后重试。",
+                L10n.t("airpods.error.permission"),
                 permissionURL: PermissionLinks.bluetooth
             )
         }
@@ -102,17 +103,17 @@ final class AirPodsService: SwitchService {
         guard let device = targetDevice() else {
             if permissionDenied() {
                 throw SwitchError(
-                    "需要蓝牙权限：请在「系统设置 › 隐私与安全性 › 蓝牙」中允许 OneSwitch，然后重试。",
+                    L10n.t("airpods.error.permission"),
                     permissionURL: PermissionLinks.bluetooth
                 )
             }
             if CBManager.authorization == .notDetermined {
                 throw SwitchError(
-                    "尚未获得蓝牙权限，或没有找到已配对的耳机。请允许 OneSwitch 使用蓝牙，并先在「系统设置 › 蓝牙」中配对 AirPods 或耳机。",
+                    L10n.t("airpods.error.notDetermined"),
                     permissionURL: PermissionLinks.bluetooth
                 )
             }
-            throw SwitchError("没有找到已配对的耳机。请先在「系统设置 › 蓝牙」中配对 AirPods 或耳机。")
+            throw SwitchError(L10n.t("airpods.error.noPaired"))
         }
 
         let name = Self.displayName(device)
@@ -121,15 +122,17 @@ final class AirPodsService: SwitchService {
             if device.isConnected() { return snapshotLocked(device, name: name) }
             let result = device.openConnection()
             guard result == kIOReturnSuccess else {
-                let reason = result == kIOReturnNotResponding ? "设备无响应" : "IOBluetooth 错误 \(result)"
-                throw SwitchError("无法连接 \(name)（\(reason)）。请确认耳机已开机、在附近，并已在系统设置中配对。")
+                let reason = result == kIOReturnNotResponding
+                    ? L10n.t("airpods.error.notResponding")
+                    : L10n.f("airpods.error.ioBluetooth", Int(result))
+                throw SwitchError(L10n.f("airpods.error.connectFailed", name, reason))
             }
             for _ in 0..<28 {
                 if device.isConnected() { break }
                 try? await Task.sleep(nanoseconds: 250_000_000)
             }
             guard device.isConnected() else {
-                throw SwitchError("连接 \(name) 超时。请确认耳机已开机，或在「系统设置 › 蓝牙」中手动连接。")
+                throw SwitchError(L10n.f("airpods.error.connectTimeout", name))
             }
             // Route system audio to the newly connected device when possible.
             _ = AudioHardware.setDefaultOutput(matchingName: name)
@@ -138,14 +141,14 @@ final class AirPodsService: SwitchService {
             guard device.isConnected() else { return snapshotLocked(device, name: name) }
             let result = device.closeConnection()
             guard result == kIOReturnSuccess else {
-                throw SwitchError("无法断开 \(name)（IOBluetooth 错误 \(result)）。")
+                throw SwitchError(L10n.f("airpods.error.disconnectFailed", name, Int(result)))
             }
             for _ in 0..<12 {
                 if !device.isConnected() { break }
                 try? await Task.sleep(nanoseconds: 250_000_000)
             }
             guard !device.isConnected() else {
-                throw SwitchError("无法断开 \(name)，可能仍有音频正在使用该设备。")
+                throw SwitchError(L10n.f("airpods.error.disconnectBusy", name))
             }
             return snapshotLocked(device, name: name)
         }
@@ -153,8 +156,8 @@ final class AirPodsService: SwitchService {
 
     private func snapshotLocked(_ device: IOBluetoothDevice, name: String) -> SwitchSnapshot {
         if device.isConnected() {
-            return SwitchSnapshot(phase: .on, subtitle: "已连接 · 点按断开")
+            return SwitchSnapshot(phase: .on, subtitle: L10n.t("airpods.subtitle.connected"))
         }
-        return SwitchSnapshot(phase: .off, subtitle: "已配对 · 点按连接")
+        return SwitchSnapshot(phase: .off, subtitle: L10n.t("airpods.subtitle.paired"))
     }
 }
