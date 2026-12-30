@@ -16,7 +16,9 @@ env:
 jobs:
   build:
     name: Build ${{ matrix.arch }}
-    runs-on: macos-latest
+    # Use Intel pool (less queue contention) and cross-compile arm64/x86_64 with Xcode.
+    runs-on: macos-15-intel
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +39,7 @@ jobs:
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
+            -destination 'generic/platform=macOS' \
             -configuration Release \
             -derivedDataPath build \
             ARCHS="${{ matrix.arch }}" \
