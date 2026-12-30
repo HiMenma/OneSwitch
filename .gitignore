@@ -1,0 +1,9 @@
+.DS_Store
+build/
+DerivedData/
+.build/
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad
+.alma-snapshots/
+.alma/

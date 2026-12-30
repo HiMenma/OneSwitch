@@ -1,0 +1,125 @@
+name: Build macOS (arm64 & x86_64)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PROJECT: OneSwitch.xcodeproj
+  SCHEME: OneSwitch
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build Release (${{ matrix.arch }})
+        run: |
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -derivedDataPath build \
+            ARCHS="${{ matrix.arch }}" \
+            ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      - name: Verify architecture and package zip
+        run: |
+          APP_PATH="build/Build/Products/Release/OneSwitch.app"
+          BINARY="$APP_PATH/Contents/MacOS/OneSwitch"
+          ARCHS_IN_BIN=$(lipo -archs "$BINARY")
+          echo "Binary architectures: $ARCHS_IN_BIN"
+          if [ "$ARCHS_IN_BIN" != "${{ matrix.arch }}" ]; then
+            echo "::error::Expected only ${{ matrix.arch }}, got $ARCHS_IN_BIN"
+            exit 1
+          fi
+
+          VERSION=$(xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -showBuildSettings 2>/dev/null | awk '/ MARKETING_VERSION = / {print $3; exit}')
+          VERSION=${VERSION:-1.0.0}
+          TAG_OR_VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            VERSION="$TAG_OR_VERSION"
+          fi
+
+          ZIP_NAME="OneSwitch-${VERSION}-macOS-${{ matrix.arch }}.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ZIP_NAME"
+          shasum -a 256 "$ZIP_NAME" > "$ZIP_NAME.sha256"
+
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "ZIP_NAME=$ZIP_NAME" >> "$GITHUB_ENV"
+          ls -lh "$ZIP_NAME" "$ZIP_NAME.sha256"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneSwitch-${{ env.VERSION }}-macOS-${{ matrix.arch }}
+          path: |
+            OneSwitch-${{ env.VERSION }}-macOS-${{ matrix.arch }}.zip
+            OneSwitch-${{ env.VERSION }}-macOS-${{ matrix.arch }}.zip.sha256
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - name: Download all arch packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: OneSwitch-*-macOS-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOTES=$(cat <<'EOF'
+          ## 下载说明 / Downloads
+
+          - **Apple Silicon (M 系列芯片)**：下载 `*-macOS-arm64.zip`
+          - **Intel Mac**：下载 `*-macOS-x86_64.zip`
+
+          应用使用 ad-hoc 签名、未公证。解压并将 `OneSwitch.app` 移入「应用程序」后，首次打开如提示已损坏或无法验证开发者，请在终端执行：
+
+          ```bash
+          xattr -dr com.apple.quarantine /Applications/OneSwitch.app
+          ```
+
+          ---
+
+          App builds are ad-hoc signed and not notarized. If macOS blocks the app on first launch after moving `OneSwitch.app` to `/Applications`, run the `xattr` command above.
+
+          Requires macOS 15.0 or later. Licensed under GPL-3.0.
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "OneSwitch $TAG" --notes "$NOTES"
+          fi
